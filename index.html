@@ -1,650 +1,340 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EV Battery Passport</title>
-
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 24px;
-      font-family: Arial, sans-serif;
-      background: #101722;
-      color: #f4f7fb;
-    }
-
-    main {
-      max-width: 1100px;
-      margin: auto;
-    }
-
-    h1 { color: #28d99a; }
-    .subtitle { color: #aab8c8; }
-
-    .card {
-      background: #1c2939;
-      border: 1px solid #35465a;
-      border-radius: 12px;
-      padding: 20px;
-      margin: 16px 0;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-    }
-
-    .metric {
-      background: #263548;
-      padding: 18px;
-      border-radius: 10px;
-      min-width: 0;
-    }
-
-    .label {
-      color: #aab8c8;
-      font-size: 14px;
-    }
-
-    .value {
-      font-size: 23px;
-      font-weight: bold;
-      margin-top: 10px;
-      overflow-wrap: anywhere;
-    }
-
-    .section-title { color: #28d99a; }
-
-    #status {
-      color: #f5c451;
-      overflow-wrap: anywhere;
-    }
-
-    button {
-      padding: 11px 18px;
-      border: 0;
-      border-radius: 7px;
-      background: #28d99a;
-      color: #101722;
-      cursor: pointer;
-      font-weight: bold;
-    }
-
-    button:disabled {
-      opacity: .6;
-      cursor: wait;
-    }
-
-    pre {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      font-size: 13px;
-    }
-
-    .footer {
-      text-align: center;
-      color: #aab8c8;
-      font-size: 12px;
-      margin-top: 24px;
-    }
-
-    @media (max-width: 500px) {
-      body { padding: 12px; }
-      .value { font-size: 20px; }
-    }
-  </style>
-</head>
-
-<body>
-<main>
-
-  <h1>EV Battery Passport</h1>
-  <p class="subtitle">
-    ESP32 + Daly Smart BMS + Cloud Firestore
-  </p>
-
-  <!-- BATTERY INFORMATION -->
-
-  <section class="card">
-
-    <h2 id="batteryID">Battery ID: Loading...</h2>
-
-    <p>Manufacturer: <b id="manufacturer">--</b></p>
-
-    <p>Data Source: <b id="dataSource">--</b></p>
-
-    <p>Connection: <b id="status">Connecting...</b></p>
-
-    <p>Last updated: <span id="timestamp">Not provided</span></p>
-
-    <button id="refresh" type="button">
-      Refresh Data
-    </button>
-
-  </section>
-
-  <!-- BATTERY PACK PARAMETERS -->
-
-  <section class="card">
-
-    <h3 class="section-title">Battery Pack Parameters</h3>
-
-    <div class="grid">
-
-      <div class="metric">
-        <div class="label">Pack Voltage</div>
-        <div class="value" id="voltage">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Current</div>
-        <div class="value" id="current">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Power</div>
-        <div class="value" id="power">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">State of Charge (SOC)</div>
-        <div class="value" id="soc">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Depth of Discharge (DoD)</div>
-        <div class="value" id="dod">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">State of Health (SOH)</div>
-        <div class="value" id="soh">--</div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- INDIVIDUAL CELL VOLTAGES -->
-
-  <section class="card">
-
-    <h3 class="section-title">Individual Cell Voltages</h3>
-
-    <div class="grid">
-
-      <div class="metric">
-        <div class="label">Cell 1 Voltage</div>
-        <div class="value" id="cell1">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Cell 2 Voltage</div>
-        <div class="value" id="cell2">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Cell 3 Voltage</div>
-        <div class="value" id="cell3">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Cell 4 Voltage</div>
-        <div class="value" id="cell4">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Maximum Cell Voltage</div>
-        <div class="value" id="maxCell">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Minimum Cell Voltage</div>
-        <div class="value" id="minCell">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Cell Voltage Difference</div>
-        <div class="value" id="cellDelta">--</div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- TEMPERATURE MONITORING -->
-
-  <section class="card">
-
-    <h3 class="section-title">Temperature Monitoring</h3>
-
-    <div class="grid">
-
-      <div class="metric">
-        <div class="label">Temperature Sensor 1</div>
-        <div class="value" id="temp1">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Temperature Sensor 2</div>
-        <div class="value" id="temp2">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Temperature Sensor 3</div>
-        <div class="value" id="temp3">--</div>
-      </div>
-
-      <div class="metric">
-        <div class="label">Temperature Sensor 4</div>
-        <div class="value" id="temp4">--</div>
-      </div>
-
-    </div>
-
-  </section>
-
-  <!-- BMS STATUS -->
-
-  <section class="card">
-
-    <h3 class="section-title">BMS Status</h3>
-
-    <div class="grid">
-
-      <div class="metric">
-        <div class="label">MOSFET State</div>
-        <div class="value" id="mosfet">--</div>
-      </div>
-
-    </div>
-
-  </section>
-
-  <!-- RAW FIRESTORE DATA -->
-
-  <section class="card">
-
-    <h3>Raw Firestore Data</h3>
-
-    <pre id="rawData">Waiting for data...</pre>
-
-  </section>
-
-  <p class="footer">
-    Battery Passport | Daly BMS Cloud Monitoring
-  </p>
-
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EV Battery Passport – WP2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:22px;font-family:Arial,sans-serif;background:#101722;color:#f4f7fb}
+main{max-width:1180px;margin:auto}h1,.accent{color:#28d99a}.muted{color:#aab8c8}
+.card{background:#1c2939;border:1px solid #35465a;border-radius:12px;padding:19px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:11px}
+.metric{background:#263548;padding:15px;border-radius:9px;min-width:0}.label{color:#aab8c8;font-size:13px}.value{font-size:21px;font-weight:bold;margin-top:8px;overflow-wrap:anywhere}
+button{padding:10px 15px;border:0;border-radius:7px;background:#28d99a;color:#101722;font-weight:bold;cursor:pointer}
+button.secondary{background:#35465a;color:#f4f7fb}button:disabled{opacity:.6;cursor:not-allowed}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.panel{display:none}.panel.active{display:block}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px}
+label{display:block;color:#c5d0dc;font-size:13px;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:10px;border-radius:7px;border:1px solid #52647a;background:#101b29;color:#f4f7fb}
+textarea{min-height:75px;resize:vertical}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.notice{background:#263548;padding:12px;border-radius:8px;margin:10px 0;color:#d9e4ef}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}th,td{text-align:left;padding:9px;border-bottom:1px solid #35465a;vertical-align:top}th{color:#28d99a}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c5d0dc;font-size:12px}.hidden{display:none!important}
+footer{text-align:center;color:#aab8c8;font-size:12px;margin:24px 0}
+@media(max-width:520px){body{padding:11px}.card{padding:13px}.value{font-size:18px}}
+</style></head>
+<body><main>
+<h1>EV Battery Passport</h1>
+<p class="muted">ESP32 + DALY Smart BMS + Firebase Firestore | WP2 digital collection and intake</p>
+
+<section class="card">
+<h2 id="batteryID">Battery ID: Loading...</h2>
+<div class="grid">
+<div class="metric"><div class="label">Manufacturer</div><div class="value" id="manufacturer">--</div></div>
+<div class="metric"><div class="label">Data source</div><div class="value" id="dataSource">--</div></div>
+<div class="metric"><div class="label">Connection</div><div class="value" id="status">Connecting...</div></div>
+<div class="metric"><div class="label">Last updated</div><div class="value" id="timestamp">--</div></div>
+</div><div class="actions"><button id="refresh">Refresh live data</button></div>
+</section>
+
+<section class="card">
+<h3 class="accent">Live Battery Pack Parameters</h3>
+<div class="grid">
+<div class="metric"><div class="label">Pack Voltage</div><div class="value" id="voltage">--</div></div>
+<div class="metric"><div class="label">Current</div><div class="value" id="current">--</div></div>
+<div class="metric"><div class="label">Power</div><div class="value" id="power">--</div></div>
+<div class="metric"><div class="label">State of Charge (SOC)</div><div class="value" id="soc">--</div></div>
+<div class="metric"><div class="label">State of Health (SOH)</div><div class="value" id="soh">--</div></div>
+<div class="metric"><div class="label">MOSFET State</div><div class="value" id="mosfet">--</div></div>
+</div>
+<h3 class="accent">Individual Cell Voltages and Temperature</h3>
+<div class="grid">
+<div class="metric"><div class="label">Cell 1</div><div class="value" id="cell1">--</div></div>
+<div class="metric"><div class="label">Cell 2</div><div class="value" id="cell2">--</div></div>
+<div class="metric"><div class="label">Cell 3</div><div class="value" id="cell3">--</div></div>
+<div class="metric"><div class="label">Cell 4</div><div class="value" id="cell4">--</div></div>
+<div class="metric"><div class="label">Maximum Cell Voltage</div><div class="value" id="maxCell">--</div></div>
+<div class="metric"><div class="label">Minimum Cell Voltage</div><div class="value" id="minCell">--</div></div>
+<div class="metric"><div class="label">Cell Voltage Difference</div><div class="value" id="cellDelta">--</div></div>
+<div class="metric"><div class="label">Temperature 1</div><div class="value" id="temp1">--</div></div>
+<div class="metric"><div class="label">Temperature 2</div><div class="value" id="temp2">--</div></div>
+<div class="metric"><div class="label">Temperature 3</div><div class="value" id="temp3">--</div></div>
+<div class="metric"><div class="label">Temperature 4</div><div class="value" id="temp4">--</div></div>
+</div><details><summary>Raw Firestore live data</summary><pre id="rawData">Waiting for data...</pre></details>
+</section>
+
+<section class="card" id="operationalHistory">
+<h2 class="accent">Battery Operational History</h2>
+<p class="muted">Live telemetry, completed charge/discharge sessions and available SOH estimates uploaded by the Raspberry Pi. Missing history is shown as unavailable, not assumed.</p>
+<h3 class="accent">Recent BMS Readings</h3>
+<div id="readingHistoryStatus" class="notice">Waiting for Raspberry Pi readings...</div>
+<div class="tablewrap"><table><thead><tr><th>Timestamp</th><th>Mode</th><th>Voltage</th><th>Current</th><th>SOC</th><th>Cell Δ</th></tr></thead><tbody id="readingHistoryTable"></tbody></table></div>
+<h3 class="accent">Charge / Discharge Sessions</h3>
+<div id="sessionHistoryStatus" class="notice">Waiting for completed sessions...</div>
+<div class="tablewrap"><table><thead><tr><th>Start</th><th>End</th><th>Mode</th><th>Duration</th><th>SOC change</th><th>Transferred Ah</th></tr></thead><tbody id="sessionHistoryTable"></tbody></table></div>
+<h3 class="accent">SOH History</h3>
+<div id="sohHistoryStatus" class="notice">No SOH estimates loaded yet.</div>
+<div class="tablewrap"><table><thead><tr><th>Date</th><th>Estimated capacity</th><th>Estimated SOH</th><th>Qualification</th></tr></thead><tbody id="sohHistoryTable"></tbody></table></div>
+</section>
+
+<section class="card" id="automaticFlagControl">
+<h2 class="accent">Automatic Flag Engine Control</h2>
+<p class="muted">Turn automatic data-quality flag checking on or off from this dashboard. Live BMS monitoring and Firebase reading uploads continue either way. This control does not certify battery safety or approve/reject a battery.</p>
+<div class="grid">
+  <div class="metric"><div class="label">Flag engine setting</div><div class="value" id="flagEngineState">Loading...</div></div>
+  <div class="metric"><div class="label">Control connection</div><div class="value" id="flagEngineConnection">Waiting...</div></div>
+</div>
+<div class="actions"><button id="flagEngineToggle" disabled>Loading setting...</button><span id="flagEngineMessage" class="muted">Sign in with an authorised Firebase account to change this setting.</span></div>
+</section>
+
+<section class="card">
+<h2 class="accent">WP2 – Digital Collection, Intake Metadata, Logistics and Safety Triage</h2>
+<p class="muted">Sign in using a Firebase Authentication account authorised to write WP2 records. The existing live dashboard remains connected to batpass/12345.</p>
+<div class="formgrid">
+<div><label>Firebase email</label><input id="loginEmail" type="email" autocomplete="username"></div>
+<div><label>Firebase password</label><input id="loginPassword" type="password" autocomplete="current-password"></div>
+</div>
+<div class="actions"><button id="loginBtn">Sign in</button><button id="logoutBtn" class="secondary hidden">Sign out</button><span id="authStatus" class="muted">Not signed in</span></div>
+<div id="authNotice" class="notice">WP2 data entry requires Firebase Authentication and Firestore write permissions.</div>
+<nav>
+<button data-tab="registration">1. Registration</button><button class="secondary" data-tab="quality">2. Data quality</button>
+<button class="secondary" data-tab="custody">3. Logistics</button><button class="secondary" data-tab="safety">4. Safety triage</button>
+<button class="secondary" data-tab="export">5. WP3 export</button>
+</nav>
+</section>
+
+<section id="registration" class="card panel active">
+<h3 class="accent">1. Battery Registration and Intake Metadata</h3>
+<p class="muted">Record identity, technical details, owner/custodian and the source of each item of information.</p>
+<form id="registrationForm">
+<div class="formgrid">
+<div><label>Battery ID *</label><input name="batteryId" required></div>
+<div><label>Serial number</label><input name="serialNumber"></div>
+<div><label>Manufacturer</label><input name="manufacturer"></div>
+<div><label>Chemistry *</label><select name="chemistry" required><option value="">Select</option><option>LiFePO4</option><option>NMC</option><option>LCO</option><option>Lead-acid</option><option>NiMH</option><option>Other</option><option>Unknown</option></select></div>
+<div><label>Configuration</label><input name="configuration" placeholder="e.g. 4S"></div>
+<div><label>Nominal voltage (V)</label><input name="nominalVoltageV" type="number" min="0" step="any"></div>
+<div><label>Rated capacity (Ah)</label><input name="ratedCapacityAh" type="number" min="0" step="any"></div>
+<div><label>Owner</label><input name="owner"></div>
+<div><label>Current custodian</label><input name="custodian"></div>
+<div><label>Information source *</label><select name="source" required><option value="">Select</option><option>Manufacturer document</option><option>BMS / instrument measurement</option><option>Laboratory test</option><option>Owner declaration</option><option>Other</option></select></div>
+<div><label>Document reference</label><input name="documentReference"></div>
+<div><label>Document expiry date</label><input name="documentExpiry" type="date"></div>
+</div>
+<label>Notes</label><textarea name="notes"></textarea>
+<div class="actions"><button type="submit">Save battery registration</button></div>
+</form></section>
+
+<section id="quality" class="card panel">
+<h3 class="accent">2. Data Quality and Validation</h3>
+<p class="muted">Flags missing mandatory fields, duplicate battery IDs, invalid numeric entries and expired documents. These are basic checks, not proof of technical correctness.</p>
+<div class="actions"><button id="runValidation">Validate registered records</button></div>
+<div id="qualityResults" class="notice">Run validation to inspect records.</div>
+<div class="tablewrap"><table><thead><tr><th>Battery ID</th><th>Validation flags</th><th>Result</th></tr></thead><tbody id="qualityTable"></tbody></table></div>
+</section>
+
+<section id="custody" class="card panel">
+<h3 class="accent">3. Ownership and Logistics / Custody History</h3>
+<p class="muted">Each handover is saved as a separate event to preserve the history.</p>
+<form id="custodyForm"><div class="formgrid">
+<div><label>Battery ID *</label><input name="batteryId" required></div>
+<div><label>From owner / custodian</label><input name="fromParty"></div>
+<div><label>To owner / custodian *</label><input name="toParty" required></div>
+<div><label>From location</label><input name="fromLocation"></div>
+<div><label>To location *</label><input name="toLocation" required></div>
+<div><label>Transfer date *</label><input name="transferDate" type="date" required></div>
+<div><label>Transfer reference</label><input name="transferReference"></div>
+</div><label>Handover notes</label><textarea name="notes"></textarea>
+<div class="actions"><button type="submit">Save custody event</button></div></form>
+</section>
+
+<section id="safety" class="card panel">
+<h3 class="accent">4. Safety Triage Record</h3>
+<p class="muted">Record reported observations and inspection outcomes. A digital record is not a substitute for qualified physical inspection or a safety clearance.</p>
+<form id="safetyForm"><div class="formgrid">
+<div><label>Battery ID *</label><input name="batteryId" required></div>
+<div><label>Review status *</label><select name="reviewStatus" required><option value="">Select</option><option>Pending inspection</option><option>No reported hazard – verification pending</option><option>Requires qualified inspection</option><option>Quarantined by authorised personnel</option><option>Inspection completed – report available</option></select></div>
+<div><label>Reported condition</label><select name="condition"><option>Not assessed</option><option>No issue reported</option><option>Physical damage reported</option><option>Abnormal heating reported</option><option>Swelling / deformation reported</option><option>Leakage reported</option><option>Electrical fault reported</option><option>Other / unknown</option></select></div>
+<div><label>Inspection date</label><input name="inspectionDate" type="date"></div>
+<div><label>Inspector / reporting party</label><input name="inspector"></div>
+<div><label>Inspection report reference</label><input name="reportReference"></div>
+</div><label>Observations, evidence and referral/action</label><textarea name="observations"></textarea>
+<div class="actions"><button type="submit">Save safety record</button></div></form>
+</section>
+
+<section id="export" class="card panel">
+<h3 class="accent">5. WP3 Dataset Export</h3>
+<p class="muted">Load WP2 records, review their status, then export registration data as CSV or the complete WP2 dataset as JSON.</p>
+<div class="actions"><button id="loadExport">Load WP2 records</button><button id="exportCsv" class="secondary">Download registration CSV</button><button id="exportJson" class="secondary">Download full WP2 JSON</button></div>
+<div id="exportStatus" class="notice">No records loaded.</div>
+<div class="tablewrap"><table><thead><tr><th>Battery ID</th><th>Chemistry</th><th>Capacity</th><th>Record status</th><th>Latest safety status</th></tr></thead><tbody id="exportTable"></tbody></table></div>
+</section>
+<footer>EV Battery Passport | WP2 implementation prototype</footer>
 </main>
 
 <script type="module">
-
-  import { initializeApp } from
-    "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-
-  import {
-    getFirestore,
-    doc,
-    onSnapshot,
-    getDoc
-  } from
-    "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-
-  // FIREBASE CONFIGURATION
-
-  const firebaseConfig = {
-    apiKey: "YOUR_FIREBASE_WEB_API_KEY",
-    authDomain: "major-cc830.firebaseapp.com",
-    projectId: "major-cc830",
-    storageBucket: "major-cc830.firebasestorage.app",
-    messagingSenderId: "907287322958",
-    appId: "YOUR_FIREBASE_WEB_APP_ID"
-  };
-
-
-  // FIRESTORE DOCUMENT
-
-  const COLLECTION_NAME = "batpass";
-  const DOCUMENT_ID = "12345";
-
-  const $ = id => document.getElementById(id);
-
-
-  // STATUS
-
-  function setStatus(message, color = "#f5c451") {
-
-    $("status").textContent = message;
-    $("status").style.color = color;
-
-  }
-
-
-  // NUMBER FORMATTING
-
-  function numberValue(value, digits = 2, suffix = "") {
-
-    if (
-      value === null ||
-      value === undefined ||
-      value === ""
-    ) {
-      return "--";
-    }
-
-    const n = Number(value);
-
-    return Number.isFinite(n)
-      ? n.toFixed(digits) + suffix
-      : "--";
-
-  }
-
-
-  // DISPLAY FIRESTORE DATA
-
-  function displayData(data) {
-
-    // Battery information
-
-    $("batteryID").textContent =
-      "Battery ID: " + (data.batteryID ?? "--");
-
-    $("manufacturer").textContent =
-      data.manufacturer ?? "--";
-
-    $("dataSource").textContent =
-      data.dataSource ?? "--";
-
-
-    // Battery pack parameters
-
-    $("voltage").textContent =
-      numberValue(data.voltage, 2, " V");
-
-    if (data.current_A !== undefined) {
-
-      $("current").textContent =
-        numberValue(data.current_A, 2, " A");
-
-    } else {
-
-      $("current").textContent =
-        numberValue(data.current_mA, 2, " mA");
-
-    }
-
-    $("power").textContent =
-      data.power_W !== undefined
-        ? numberValue(data.power_W, 2, " W")
-        : data.power_mW !== undefined
-          ? numberValue(data.power_mW, 2, " mW")
-          : "--";
-
-    $("soc").textContent =
-      numberValue(data.soc, 1, "%");
-
-    $("dod").textContent =
-      numberValue(data.dod, 1, "%");
-
-    $("soh").textContent =
-      numberValue(data.soh, 1, "%");
-
-
-    // Individual cell voltages
-
-    $("cell1").textContent =
-      numberValue(data.cell1Voltage, 3, " V");
-
-    $("cell2").textContent =
-      numberValue(data.cell2Voltage, 3, " V");
-
-    $("cell3").textContent =
-      numberValue(data.cell3Voltage, 3, " V");
-
-    $("cell4").textContent =
-      numberValue(data.cell4Voltage, 3, " V");
-
-
-    // Maximum and minimum cell voltage
-
-    $("maxCell").textContent =
-      numberValue(data.maxCellVoltage, 3, " V");
-
-    $("minCell").textContent =
-      numberValue(data.minCellVoltage, 3, " V");
-
-
-    // Cell voltage difference
-
-    const maxV = Number(data.maxCellVoltage);
-    const minV = Number(data.minCellVoltage);
-
-    $("cellDelta").textContent =
-      Number.isFinite(maxV) && Number.isFinite(minV)
-        ? (maxV - minV).toFixed(3) + " V"
-        : "--";
-
-
-    // Temperature readings
-    // Expected Firestore field names
-
-    $("temp1").textContent =
-      numberValue(data.temperature1C, 1, " °C");
-
-    $("temp2").textContent =
-      numberValue(data.temperature2C, 1, " °C");
-
-    $("temp3").textContent =
-      numberValue(data.temperature3C, 1, " °C");
-
-    $("temp4").textContent =
-      numberValue(data.temperature4C, 1, " °C");
-
-
-    // MOSFET state
-
-    if (typeof data.mosfetState === "boolean") {
-
-      $("mosfet").textContent =
-        data.mosfetState ? "ON" : "OFF";
-
-      $("mosfet").style.color =
-        data.mosfetState ? "#28d99a" : "#ff626e";
-
-    } else {
-
-      $("mosfet").textContent =
-        data.mosfetState ?? "--";
-
-    }
-
-
-    // Timestamp
-
-    const ts = data.timestamp ?? data.updatedAt;
-
-    if (ts == null) {
-
-      $("timestamp").textContent = "Not provided";
-
-    } else {
-
-      const date = typeof ts.toDate === "function"
-        ? ts.toDate()
-        : typeof ts === "number"
-          ? new Date(ts < 1e12 ? ts * 1000 : ts)
-          : new Date(ts);
-
-      $("timestamp").textContent =
-        Number.isNaN(date.getTime())
-          ? String(ts)
-          : date.toLocaleString();
-
-    }
-
-
-    // Raw Firestore data
-
-    $("rawData").textContent =
-      JSON.stringify(data, (key, value) => {
-
-        if (
-          value &&
-          typeof value === "object" &&
-          typeof value.seconds === "number" &&
-          typeof value.nanoseconds === "number"
-        ) {
-
-          return new Date(
-            value.seconds * 1000
-          ).toISOString();
-
-        }
-
-        return value;
-
-      }, 2);
-
-  }
-
-
-  // MANUAL REFRESH
-
-  async function refreshData(db, batteryRef) {
-
-    const snapshot = await getDoc(batteryRef);
-
-    if (!snapshot.exists()) {
-
-      setStatus(
-        "Document batpass/12345 not found",
-        "#ff626e"
-      );
-
-      return;
-    }
-
-    displayData(snapshot.data());
-
-    setStatus("Refresh successful", "#28d99a");
-
-  }
-
-
-  // FIREBASE INITIALIZATION
-
-  try {
-
-    const app = initializeApp(firebaseConfig);
-
-    const db = getFirestore(app);
-
-    const batteryRef = doc(
-      db,
-      COLLECTION_NAME,
-      DOCUMENT_ID
-    );
-
-
-    // REAL-TIME FIRESTORE LISTENER
-
-    onSnapshot(
-      batteryRef,
-
-      snapshot => {
-
-        if (snapshot.exists()) {
-
-          displayData(snapshot.data());
-
-          setStatus(
-            "Connected - live updates enabled",
-            "#28d99a"
-          );
-
-        } else {
-
-          setStatus(
-            "Document batpass/12345 not found",
-            "#ff626e"
-          );
-
-          $("rawData").textContent =
-            "No battery record found.";
-
-        }
-
-      },
-
-      error => {
-
-        console.error(
-          "Firestore listener error:",
-          error
-        );
-
-        setStatus(
-          "Read failed: " + error.message,
-          "#ff626e"
-        );
-
-      }
-    );
-
-
-    // REFRESH BUTTON
-
-    $("refresh").addEventListener(
-      "click",
-      async () => {
-
-        $("refresh").disabled = true;
-
-        $("refresh").textContent = "Refreshing...";
-
-        try {
-
-          await refreshData(db, batteryRef);
-
-        } catch (error) {
-
-          console.error(error);
-
-          setStatus(
-            "Refresh failed: " + error.message,
-            "#ff626e"
-          );
-
-        } finally {
-
-          $("refresh").disabled = false;
-
-          $("refresh").textContent = "Refresh Data";
-
-        }
-
-      }
-    );
-
-  } catch (error) {
-
-    console.error(
-      "Firebase initialization error:",
-      error
-    );
-
-    setStatus(
-      "Setup error: " + error.message,
-      "#ff626e"
-    );
-
-  }
-
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,doc,onSnapshot,getDoc,collection,addDoc,getDocs,setDoc,serverTimestamp,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+/* Paste your Firebase Web App configuration values here.
+   Do not place Wi-Fi passwords, Firebase user passwords or service-account private keys in this file. */
+const firebaseConfig={
+ apiKey:"AIzaSyCH6twfVj33X51OksHVuTpJRjBwF9Mqbhs",
+ authDomain:"major-cc830.firebaseapp.com",
+ projectId:"major-cc830",
+ storageBucket:"major-cc830.firebasestorage.app",
+ messagingSenderId:"907287322958",
+ appId:"1:907287322958:web:121c4c26f293a64baffe1f"
+};
+const $=id=>document.getElementById(id);
+const LIVE_COLLECTION="batpass",LIVE_DOCUMENT="12345";
+let db,auth,currentUser=null,cache={metadata:[],custody:[],safety:[]};
+
+function set(id,value){$(id).textContent=value??"--";}
+function num(v,d=2,s=""){if(v===null||v===undefined||v==="")return "--";let n=Number(v);return Number.isFinite(n)?n.toFixed(d)+s:"--";}
+function live(data){
+ set("batteryID","Battery ID: "+(data.batteryID??"--"));set("manufacturer",data.manufacturer);set("dataSource",data.dataSource);
+ set("voltage",num(data.voltage,2," V"));set("current",data.current_A!==undefined?num(data.current_A,2," A"):num(data.current_mA,2," mA"));
+ set("power",data.power_W!==undefined?num(data.power_W,2," W"):num(data.power_mW,2," mW"));set("soc",num(data.soc,1,"%"));set("soh",num(data.soh,1,"%"));
+ for(let i=1;i<=4;i++){set("cell"+i,num(data["cell"+i+"Voltage"],3," V"));set("temp"+i,num(data["temperature"+i+"C"],1," °C"));}
+ set("maxCell",num(data.maxCellVoltage,3," V"));set("minCell",num(data.minCellVoltage,3," V"));
+ let mx=Number(data.maxCellVoltage),mn=Number(data.minCellVoltage);set("cellDelta",Number.isFinite(mx)&&Number.isFinite(mn)?num(mx-mn,3," V"):"--");
+ set("mosfet",typeof data.mosfetState==="boolean"?(data.mosfetState?"ON":"OFF"):(data.mosfetState??"--"));
+ let ts=data.timestamp??data.updatedAt,dt=ts?.toDate?ts.toDate():(typeof ts==="number"?new Date(ts<1e12?ts*1000:ts):new Date(ts));
+ set("timestamp",ts==null?"Not provided":Number.isNaN(dt.getTime())?String(ts):dt.toLocaleString());$("rawData").textContent=JSON.stringify(data,null,2);
+}
+function status(message,color="#f5c451"){set("status",message);$("status").style.color=color;}
+function requireUser(){if(!currentUser)throw Error("Sign in with an authorised Firebase Authentication account first.");}
+function values(form){return Object.fromEntries(new FormData(form).entries());}
+function clean(o){let r={};for(let [k,v] of Object.entries(o)){if(typeof v==="string"&&v.trim())r[k]=v.trim();}return r;}
+function tab(id){document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("secondary",b.dataset.tab!==id));}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
+function download(name,text,type){let blob=new Blob([text],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+function csv(v){return '"'+String(v??"").replaceAll('"','""')+'"';}
+
+try{
+ const app=initializeApp(firebaseConfig);db=getFirestore(app);auth=getAuth(app);
+ const liveRef=doc(db,LIVE_COLLECTION,LIVE_DOCUMENT);
+ onSnapshot(liveRef,s=>{if(s.exists()){live(s.data());status("Connected – live updates enabled","#28d99a");}else status("Document batpass/12345 not found","#ff7b83");},e=>status("Firestore read failed: "+e.message,"#ff7b83"));
+ $("refresh").onclick=async()=>{try{let s=await getDoc(liveRef);if(s.exists()){live(s.data());status("Refresh successful","#28d99a");}else status("Live battery document not found","#ff7b83");}catch(e){status("Refresh failed: "+e.message,"#ff7b83");}};
+
+ // Raspberry Pi operational telemetry. The original batpass/12345 listener above
+ // remains intact; this listener reads the new Pi collection independently.
+ const piReadingsQ=query(collection(db,"battery_passport_readings"),orderBy("timestamp","desc"),limit(50));
+ onSnapshot(piReadingsQ,snap=>{
+   const rows=snap.docs.map(x=>({id:x.id,...x.data()}));
+   if(!rows.length){$("readingHistoryStatus").textContent="No Raspberry Pi readings found yet.";return;}
+   const d=rows[0];
+   $("batteryID").textContent="Battery ID: "+(d.battery_id||"--");
+   $("dataSource").textContent="Daly Smart BMS via Raspberry Pi BLE";
+   $("status").textContent="Raspberry Pi data received";
+   $("status").style.color="#28d99a";
+   $("voltage").textContent=d.pack_voltage_v==null?"--":Number(d.pack_voltage_v).toFixed(2)+" V";
+   $("current").textContent=d.current_a==null?"--":Number(d.current_a).toFixed(2)+" A";
+   $("power").textContent=d.pack_voltage_v==null||d.current_a==null?"--":(Number(d.pack_voltage_v)*Number(d.current_a)).toFixed(2)+" W";
+   $("soc").textContent=d.soc_percent==null?"--":Number(d.soc_percent).toFixed(1)+"%";
+   $("soh").textContent="Not available yet";
+   for(let i=1;i<=4;i++){
+     const v=d["cell"+i+"_voltage_v"],t=d["t"+i+"_temperature_c"];
+     $("cell"+i).textContent=v==null?"--":Number(v).toFixed(3)+" V";
+     $("temp"+i).textContent=t==null?"--":Number(t).toFixed(1)+" °C";
+   }
+   $("maxCell").textContent=d.highest_cell_voltage_v==null?"--":Number(d.highest_cell_voltage_v).toFixed(3)+" V";
+   $("minCell").textContent=d.lowest_cell_voltage_v==null?"--":Number(d.lowest_cell_voltage_v).toFixed(3)+" V";
+   $("cellDelta").textContent=d.delta_voltage_mv==null?"--":Number(d.delta_voltage_mv).toFixed(1)+" mV";
+   $("timestamp").textContent=d.timestamp||"--";
+   $("rawData").textContent=JSON.stringify(d,null,2);
+   $("readingHistoryStatus").textContent=`Showing ${rows.length} most recent uploaded reading(s). Pi uploads on its cloud interval (currently about 30 seconds).`;
+   $("readingHistoryTable").innerHTML="";
+   rows.slice(0,20).forEach(r=>{
+     const tr=document.createElement("tr");
+     const current=Number(r.current_a), mode=Number.isFinite(current)?(current>0.15?"Check sign: discharge?":current< -0.15?"Check sign: charge?":"IDLE"):"Unknown";
+     [r.timestamp||"--",mode,r.pack_voltage_v==null?"--":Number(r.pack_voltage_v).toFixed(2)+" V",r.current_a==null?"--":Number(r.current_a).toFixed(2)+" A",r.soc_percent==null?"--":Number(r.soc_percent).toFixed(1)+"%",r.delta_voltage_mv==null?"--":Number(r.delta_voltage_mv).toFixed(1)+" mV"].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+     $("readingHistoryTable").appendChild(tr);
+   });
+ },e=>{$("readingHistoryStatus").textContent="Could not read Raspberry Pi readings: "+e.message;});
+
+ const sessionQ=query(collection(db,"battery_passport_sessions"),orderBy("start_time","desc"),limit(50));
+ onSnapshot(sessionQ,snap=>{
+   const rows=snap.docs.map(x=>x.data());
+   $("sessionHistoryStatus").textContent=rows.length?`Showing ${rows.length} completed session(s). A session appears after the monitor closes it.`:"No completed sessions have been uploaded yet.";
+   $("sessionHistoryTable").innerHTML="";
+   rows.slice(0,30).forEach(r=>{
+     const tr=document.createElement("tr");
+     const dur=r.duration_seconds==null?"--":Math.round(Number(r.duration_seconds)/60)+" min";
+     const drop=r.soc_drop_percent==null?"--":Number(r.soc_drop_percent).toFixed(1)+" percentage points";
+     [r.start_time||"--",r.end_time||"--",r.mode||"--",dur,drop,r.integrated_capacity_ah==null?"--":Number(r.integrated_capacity_ah).toFixed(3)+" Ah"].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+     $("sessionHistoryTable").appendChild(tr);
+   });
+ },e=>{$("sessionHistoryStatus").textContent="Could not read session history: "+e.message;});
+
+ const sohQ=query(collection(db,"battery_passport_soh"),orderBy("timestamp","desc"),limit(50));
+ onSnapshot(sohQ,snap=>{
+   const rows=snap.docs.map(x=>x.data());
+   $("sohHistoryStatus").textContent=rows.length?`Showing ${rows.length} approximate SOH estimate(s). These are not certified capacity-test results.`:"No qualifying SOH estimates have been uploaded yet.";
+   $("sohHistoryTable").innerHTML="";
+   rows.slice(0,30).forEach(r=>{
+     const tr=document.createElement("tr");
+     [r.timestamp||"--",r.estimated_capacity_ah==null?"--":Number(r.estimated_capacity_ah).toFixed(2)+" Ah",r.estimated_soh_percent==null?"--":Number(r.estimated_soh_percent).toFixed(1)+"%",r.qualification||"Approximate estimate"].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+     $("sohHistoryTable").appendChild(tr);
+   });
+ },e=>{$("sohHistoryStatus").textContent="Could not read SOH history: "+e.message;});
+
+ // Dashboard control for the Raspberry Pi automatic flag engine.
+ const flagSettingRef=doc(db,"battery_passport_settings","flag_engine");
+ let flagEngineEnabled=true,flagSettingLoaded=false,flagSettingWriteInProgress=false;
+ function renderFlagControl(){
+   $("flagEngineState").textContent=flagSettingLoaded?(flagEngineEnabled?"ON":"OFF"):"Loading...";
+   $("flagEngineState").style.color=flagSettingLoaded?(flagEngineEnabled?"#28d99a":"#ffbf69"):"#f4f7fb";
+   $("flagEngineToggle").textContent=flagSettingWriteInProgress?"Saving...":(flagEngineEnabled?"Turn flag checking OFF":"Turn flag checking ON");
+   $("flagEngineToggle").disabled=!currentUser||!flagSettingLoaded||flagSettingWriteInProgress;
+   $("flagEngineConnection").textContent=flagSettingLoaded?"Firestore connected":"Waiting for Firestore";
+ }
+ onSnapshot(flagSettingRef,snap=>{
+   flagEngineEnabled=snap.exists()?snap.data().enabled!==false:true;
+   flagSettingLoaded=true;renderFlagControl();
+   $("flagEngineMessage").textContent=snap.exists()?"Setting synced with Raspberry Pi.":"No setting document yet; default is ON. Sign in and use the button to save a setting.";
+ },err=>{
+   flagSettingLoaded=false;renderFlagControl();
+   $("flagEngineConnection").textContent="Read failed";
+   $("flagEngineMessage").textContent="Cannot read flag setting: "+err.message;
+ });
+ $("flagEngineToggle").onclick=async()=>{
+   try{
+     requireUser();
+     if(!flagSettingLoaded)throw Error("Wait until the current setting has loaded.");
+     flagSettingWriteInProgress=true;renderFlagControl();
+     const nextEnabled=!flagEngineEnabled;
+     await setDoc(flagSettingRef,{enabled:nextEnabled,updated_at:serverTimestamp(),updated_by:currentUser.uid},{merge:true});
+     flagEngineEnabled=nextEnabled;
+     $("flagEngineMessage").textContent="Saved. Raspberry Pi will read the new setting at its next flag-check interval.";
+   }catch(err){$("flagEngineMessage").textContent="Could not change setting: "+err.message;}
+   finally{flagSettingWriteInProgress=false;renderFlagControl();}
+ };
+ onAuthStateChanged(auth,u=>{currentUser=u;set("authStatus",u?"Signed in: "+u.email:"Not signed in");$("loginBtn").classList.toggle("hidden",!!u);$("logoutBtn").classList.toggle("hidden",!u);$("authNotice").textContent=u?"Signed in. Your account can attempt WP2 writes subject to Firestore security rules.":"WP2 data entry requires Firebase Authentication and Firestore write permissions.";renderFlagControl();});
+ $("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("loginEmail").value,$("loginPassword").value);}catch(e){set("authStatus","Sign-in failed: "+e.message);}};
+ $("logoutBtn").onclick=()=>signOut(auth);
+
+ $("registrationForm").onsubmit=async e=>{e.preventDefault();try{requireUser();let d=clean(values(e.target));d.nominalVoltageV=d.nominalVoltageV?Number(d.nominalVoltageV):null;d.ratedCapacityAh=d.ratedCapacityAh?Number(d.ratedCapacityAh):null;d.recordStatus="Pending review";d.createdBy=currentUser.email;d.createdAt=serverTimestamp();await addDoc(collection(db,"battery_metadata"),d);e.target.reset();alert("Registration saved. Status: Pending review.");}catch(x){alert("Registration not saved: "+x.message);}};
+ $("custodyForm").onsubmit=async e=>{e.preventDefault();try{requireUser();let d=clean(values(e.target));d.createdBy=currentUser.email;d.recordedAt=serverTimestamp();await addDoc(collection(db,"custody_history"),d);e.target.reset();alert("Custody event saved.");}catch(x){alert("Custody event not saved: "+x.message);}};
+ $("safetyForm").onsubmit=async e=>{e.preventDefault();try{requireUser();let d=clean(values(e.target));d.createdBy=currentUser.email;d.recordedAt=serverTimestamp();await addDoc(collection(db,"safety_inspections"),d);e.target.reset();alert("Safety record saved. This is not an automatic safety clearance.");}catch(x){alert("Safety record not saved: "+x.message);}};
+
+ $("runValidation").onclick=async()=>{
+  try{requireUser();let snap=await getDocs(collection(db,"battery_metadata")),rows=snap.docs.map(d=>d.data()),seen=new Set(),count=0;$("qualityTable").innerHTML="";
+   rows.forEach(r=>{let issues=[],id=String(r.batteryId??"").toLowerCase();if(!r.batteryId)issues.push("Missing battery ID");if(!r.chemistry)issues.push("Missing chemistry");if(!r.source)issues.push("Missing information source");if(!(Number(r.ratedCapacityAh)>0))issues.push("Missing/invalid capacity");if(!(Number(r.nominalVoltageV)>0))issues.push("Missing/invalid nominal voltage");if(id&&seen.has(id))issues.push("Duplicate battery ID");if(id)seen.add(id);if(r.documentExpiry&&new Date(r.documentExpiry+"T23:59:59")<new Date())issues.push("Expired document");count+=issues.length;let tr=document.createElement("tr");[r.batteryId??"(no ID)",issues.length?issues.join("; "):"No basic metadata issues detected",issues.length?"Needs review":"Basic checks passed"].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("qualityTable").appendChild(tr);});
+   set("qualityResults",`Checked ${rows.length} record(s); ${count} validation flag(s). Passing these checks does not verify source documents or battery condition.`);
+  }catch(x){set("qualityResults","Validation failed: "+x.message);}
+ };
+
+ $("loadExport").onclick=async()=>{
+  try{requireUser();let [m,c,s]=await Promise.all([getDocs(collection(db,"battery_metadata")),getDocs(collection(db,"custody_history")),getDocs(collection(db,"safety_inspections"))]);
+   cache={metadata:m.docs.map(d=>({recordId:d.id,...d.data()})),custody:c.docs.map(d=>({recordId:d.id,...d.data()})),safety:s.docs.map(d=>({recordId:d.id,...d.data()}))};
+   $("exportTable").innerHTML="";cache.metadata.forEach(r=>{let sr=cache.safety.filter(x=>x.batteryId===r.batteryId).at(-1),tr=document.createElement("tr");[r.batteryId??"--",r.chemistry??"--",r.ratedCapacityAh?`${r.ratedCapacityAh} Ah`:"--",r.recordStatus??"Pending review",sr?.reviewStatus??"No safety record"].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("exportTable").appendChild(tr);});
+   set("exportStatus",`Loaded ${cache.metadata.length} metadata, ${cache.custody.length} custody and ${cache.safety.length} safety record(s). Confirm approval before sending to WP3.`);
+  }catch(x){set("exportStatus","Could not load records: "+x.message);}
+ };
+ $("exportCsv").onclick=()=>{if(!cache.metadata.length){set("exportStatus","Load records first.");return;}let cols=["batteryId","serialNumber","manufacturer","chemistry","configuration","nominalVoltageV","ratedCapacityAh","owner","custodian","source","documentReference","documentExpiry","recordStatus"];let lines=[cols.map(csv).join(","),...cache.metadata.map(r=>cols.map(k=>csv(r[k])).join(","))];download("WP2_battery_metadata.csv",lines.join("\r\n"),"text/csv;charset=utf-8");};
+ $("exportJson").onclick=()=>{if(!cache.metadata.length&&!cache.custody.length&&!cache.safety.length){set("exportStatus","Load records first.");return;}download("WP2_dataset.json",JSON.stringify(cache,null,2),"application/json");};
+}catch(e){console.error(e);status("Firebase setup error – check Web App configuration","#ff7b83");set("authStatus","Firebase setup error: "+e.message);}
 </script>
-</body>
-</html>
+</body></html>
