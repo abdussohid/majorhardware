@@ -1,0 +1,650 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EV Battery Passport</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: Arial, sans-serif;
+      background: #101722;
+      color: #f4f7fb;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: auto;
+    }
+
+    h1 { color: #28d99a; }
+    .subtitle { color: #aab8c8; }
+
+    .card {
+      background: #1c2939;
+      border: 1px solid #35465a;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 16px 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      background: #263548;
+      padding: 18px;
+      border-radius: 10px;
+      min-width: 0;
+    }
+
+    .label {
+      color: #aab8c8;
+      font-size: 14px;
+    }
+
+    .value {
+      font-size: 23px;
+      font-weight: bold;
+      margin-top: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .section-title { color: #28d99a; }
+
+    #status {
+      color: #f5c451;
+      overflow-wrap: anywhere;
+    }
+
+    button {
+      padding: 11px 18px;
+      border: 0;
+      border-radius: 7px;
+      background: #28d99a;
+      color: #101722;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 13px;
+    }
+
+    .footer {
+      text-align: center;
+      color: #aab8c8;
+      font-size: 12px;
+      margin-top: 24px;
+    }
+
+    @media (max-width: 500px) {
+      body { padding: 12px; }
+      .value { font-size: 20px; }
+    }
+  </style>
+</head>
+
+<body>
+<main>
+
+  <h1>EV Battery Passport</h1>
+  <p class="subtitle">
+    ESP32 + Daly Smart BMS + Cloud Firestore
+  </p>
+
+  <!-- BATTERY INFORMATION -->
+
+  <section class="card">
+
+    <h2 id="batteryID">Battery ID: Loading...</h2>
+
+    <p>Manufacturer: <b id="manufacturer">--</b></p>
+
+    <p>Data Source: <b id="dataSource">--</b></p>
+
+    <p>Connection: <b id="status">Connecting...</b></p>
+
+    <p>Last updated: <span id="timestamp">Not provided</span></p>
+
+    <button id="refresh" type="button">
+      Refresh Data
+    </button>
+
+  </section>
+
+  <!-- BATTERY PACK PARAMETERS -->
+
+  <section class="card">
+
+    <h3 class="section-title">Battery Pack Parameters</h3>
+
+    <div class="grid">
+
+      <div class="metric">
+        <div class="label">Pack Voltage</div>
+        <div class="value" id="voltage">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Current</div>
+        <div class="value" id="current">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Power</div>
+        <div class="value" id="power">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">State of Charge (SOC)</div>
+        <div class="value" id="soc">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Depth of Discharge (DoD)</div>
+        <div class="value" id="dod">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">State of Health (SOH)</div>
+        <div class="value" id="soh">--</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- INDIVIDUAL CELL VOLTAGES -->
+
+  <section class="card">
+
+    <h3 class="section-title">Individual Cell Voltages</h3>
+
+    <div class="grid">
+
+      <div class="metric">
+        <div class="label">Cell 1 Voltage</div>
+        <div class="value" id="cell1">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Cell 2 Voltage</div>
+        <div class="value" id="cell2">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Cell 3 Voltage</div>
+        <div class="value" id="cell3">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Cell 4 Voltage</div>
+        <div class="value" id="cell4">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Maximum Cell Voltage</div>
+        <div class="value" id="maxCell">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Minimum Cell Voltage</div>
+        <div class="value" id="minCell">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Cell Voltage Difference</div>
+        <div class="value" id="cellDelta">--</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- TEMPERATURE MONITORING -->
+
+  <section class="card">
+
+    <h3 class="section-title">Temperature Monitoring</h3>
+
+    <div class="grid">
+
+      <div class="metric">
+        <div class="label">Temperature Sensor 1</div>
+        <div class="value" id="temp1">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Temperature Sensor 2</div>
+        <div class="value" id="temp2">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Temperature Sensor 3</div>
+        <div class="value" id="temp3">--</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Temperature Sensor 4</div>
+        <div class="value" id="temp4">--</div>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- BMS STATUS -->
+
+  <section class="card">
+
+    <h3 class="section-title">BMS Status</h3>
+
+    <div class="grid">
+
+      <div class="metric">
+        <div class="label">MOSFET State</div>
+        <div class="value" id="mosfet">--</div>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- RAW FIRESTORE DATA -->
+
+  <section class="card">
+
+    <h3>Raw Firestore Data</h3>
+
+    <pre id="rawData">Waiting for data...</pre>
+
+  </section>
+
+  <p class="footer">
+    Battery Passport | Daly BMS Cloud Monitoring
+  </p>
+
+</main>
+
+<script type="module">
+
+  import { initializeApp } from
+    "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+  import {
+    getFirestore,
+    doc,
+    onSnapshot,
+    getDoc
+  } from
+    "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+
+  // FIREBASE CONFIGURATION
+
+  const firebaseConfig = {
+    apiKey: "YOUR_FIREBASE_WEB_API_KEY",
+    authDomain: "major-cc830.firebaseapp.com",
+    projectId: "major-cc830",
+    storageBucket: "major-cc830.firebasestorage.app",
+    messagingSenderId: "907287322958",
+    appId: "YOUR_FIREBASE_WEB_APP_ID"
+  };
+
+
+  // FIRESTORE DOCUMENT
+
+  const COLLECTION_NAME = "batpass";
+  const DOCUMENT_ID = "12345";
+
+  const $ = id => document.getElementById(id);
+
+
+  // STATUS
+
+  function setStatus(message, color = "#f5c451") {
+
+    $("status").textContent = message;
+    $("status").style.color = color;
+
+  }
+
+
+  // NUMBER FORMATTING
+
+  function numberValue(value, digits = 2, suffix = "") {
+
+    if (
+      value === null ||
+      value === undefined ||
+      value === ""
+    ) {
+      return "--";
+    }
+
+    const n = Number(value);
+
+    return Number.isFinite(n)
+      ? n.toFixed(digits) + suffix
+      : "--";
+
+  }
+
+
+  // DISPLAY FIRESTORE DATA
+
+  function displayData(data) {
+
+    // Battery information
+
+    $("batteryID").textContent =
+      "Battery ID: " + (data.batteryID ?? "--");
+
+    $("manufacturer").textContent =
+      data.manufacturer ?? "--";
+
+    $("dataSource").textContent =
+      data.dataSource ?? "--";
+
+
+    // Battery pack parameters
+
+    $("voltage").textContent =
+      numberValue(data.voltage, 2, " V");
+
+    if (data.current_A !== undefined) {
+
+      $("current").textContent =
+        numberValue(data.current_A, 2, " A");
+
+    } else {
+
+      $("current").textContent =
+        numberValue(data.current_mA, 2, " mA");
+
+    }
+
+    $("power").textContent =
+      data.power_W !== undefined
+        ? numberValue(data.power_W, 2, " W")
+        : data.power_mW !== undefined
+          ? numberValue(data.power_mW, 2, " mW")
+          : "--";
+
+    $("soc").textContent =
+      numberValue(data.soc, 1, "%");
+
+    $("dod").textContent =
+      numberValue(data.dod, 1, "%");
+
+    $("soh").textContent =
+      numberValue(data.soh, 1, "%");
+
+
+    // Individual cell voltages
+
+    $("cell1").textContent =
+      numberValue(data.cell1Voltage, 3, " V");
+
+    $("cell2").textContent =
+      numberValue(data.cell2Voltage, 3, " V");
+
+    $("cell3").textContent =
+      numberValue(data.cell3Voltage, 3, " V");
+
+    $("cell4").textContent =
+      numberValue(data.cell4Voltage, 3, " V");
+
+
+    // Maximum and minimum cell voltage
+
+    $("maxCell").textContent =
+      numberValue(data.maxCellVoltage, 3, " V");
+
+    $("minCell").textContent =
+      numberValue(data.minCellVoltage, 3, " V");
+
+
+    // Cell voltage difference
+
+    const maxV = Number(data.maxCellVoltage);
+    const minV = Number(data.minCellVoltage);
+
+    $("cellDelta").textContent =
+      Number.isFinite(maxV) && Number.isFinite(minV)
+        ? (maxV - minV).toFixed(3) + " V"
+        : "--";
+
+
+    // Temperature readings
+    // Expected Firestore field names
+
+    $("temp1").textContent =
+      numberValue(data.temperature1C, 1, " °C");
+
+    $("temp2").textContent =
+      numberValue(data.temperature2C, 1, " °C");
+
+    $("temp3").textContent =
+      numberValue(data.temperature3C, 1, " °C");
+
+    $("temp4").textContent =
+      numberValue(data.temperature4C, 1, " °C");
+
+
+    // MOSFET state
+
+    if (typeof data.mosfetState === "boolean") {
+
+      $("mosfet").textContent =
+        data.mosfetState ? "ON" : "OFF";
+
+      $("mosfet").style.color =
+        data.mosfetState ? "#28d99a" : "#ff626e";
+
+    } else {
+
+      $("mosfet").textContent =
+        data.mosfetState ?? "--";
+
+    }
+
+
+    // Timestamp
+
+    const ts = data.timestamp ?? data.updatedAt;
+
+    if (ts == null) {
+
+      $("timestamp").textContent = "Not provided";
+
+    } else {
+
+      const date = typeof ts.toDate === "function"
+        ? ts.toDate()
+        : typeof ts === "number"
+          ? new Date(ts < 1e12 ? ts * 1000 : ts)
+          : new Date(ts);
+
+      $("timestamp").textContent =
+        Number.isNaN(date.getTime())
+          ? String(ts)
+          : date.toLocaleString();
+
+    }
+
+
+    // Raw Firestore data
+
+    $("rawData").textContent =
+      JSON.stringify(data, (key, value) => {
+
+        if (
+          value &&
+          typeof value === "object" &&
+          typeof value.seconds === "number" &&
+          typeof value.nanoseconds === "number"
+        ) {
+
+          return new Date(
+            value.seconds * 1000
+          ).toISOString();
+
+        }
+
+        return value;
+
+      }, 2);
+
+  }
+
+
+  // MANUAL REFRESH
+
+  async function refreshData(db, batteryRef) {
+
+    const snapshot = await getDoc(batteryRef);
+
+    if (!snapshot.exists()) {
+
+      setStatus(
+        "Document batpass/12345 not found",
+        "#ff626e"
+      );
+
+      return;
+    }
+
+    displayData(snapshot.data());
+
+    setStatus("Refresh successful", "#28d99a");
+
+  }
+
+
+  // FIREBASE INITIALIZATION
+
+  try {
+
+    const app = initializeApp(firebaseConfig);
+
+    const db = getFirestore(app);
+
+    const batteryRef = doc(
+      db,
+      COLLECTION_NAME,
+      DOCUMENT_ID
+    );
+
+
+    // REAL-TIME FIRESTORE LISTENER
+
+    onSnapshot(
+      batteryRef,
+
+      snapshot => {
+
+        if (snapshot.exists()) {
+
+          displayData(snapshot.data());
+
+          setStatus(
+            "Connected - live updates enabled",
+            "#28d99a"
+          );
+
+        } else {
+
+          setStatus(
+            "Document batpass/12345 not found",
+            "#ff626e"
+          );
+
+          $("rawData").textContent =
+            "No battery record found.";
+
+        }
+
+      },
+
+      error => {
+
+        console.error(
+          "Firestore listener error:",
+          error
+        );
+
+        setStatus(
+          "Read failed: " + error.message,
+          "#ff626e"
+        );
+
+      }
+    );
+
+
+    // REFRESH BUTTON
+
+    $("refresh").addEventListener(
+      "click",
+      async () => {
+
+        $("refresh").disabled = true;
+
+        $("refresh").textContent = "Refreshing...";
+
+        try {
+
+          await refreshData(db, batteryRef);
+
+        } catch (error) {
+
+          console.error(error);
+
+          setStatus(
+            "Refresh failed: " + error.message,
+            "#ff626e"
+          );
+
+        } finally {
+
+          $("refresh").disabled = false;
+
+          $("refresh").textContent = "Refresh Data";
+
+        }
+
+      }
+    );
+
+  } catch (error) {
+
+    console.error(
+      "Firebase initialization error:",
+      error
+    );
+
+    setStatus(
+      "Setup error: " + error.message,
+      "#ff626e"
+    );
+
+  }
+
+</script>
+</body>
+</html>
