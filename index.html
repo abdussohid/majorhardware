@@ -7,7 +7,7 @@
 *{box-sizing:border-box}body{margin:0;padding:22px;font-family:Arial,sans-serif;background:#101722;color:#f4f7fb}
 main{max-width:1180px;margin:auto}h1,.accent{color:#28d99a}.muted{color:#aab8c8}
 .card{background:#1c2939;border:1px solid #35465a;border-radius:12px;padding:19px;margin:16px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:11px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
 .metric{background:#263548;padding:15px;border-radius:9px;min-width:0}.label{color:#aab8c8;font-size:13px}.value{font-size:21px;font-weight:bold;margin-top:8px;overflow-wrap:anywhere}
 button{padding:10px 15px;border:0;border-radius:7px;background:#28d99a;color:#101722;font-weight:bold;cursor:pointer}
 button.secondary{background:#35465a;color:#f4f7fb}button:disabled{opacity:.6;cursor:not-allowed}
@@ -20,7 +20,8 @@ textarea{min-height:75px;resize:vertical}.actions{display:flex;flex-wrap:wrap;ga
 .tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}th,td{text-align:left;padding:9px;border-bottom:1px solid #35465a;vertical-align:top}th{color:#28d99a}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c5d0dc;font-size:12px}.hidden{display:none!important}.main-view-hidden{display:none!important}#mainNavigation button[aria-pressed="true"]{outline:2px solid #f4f7fb;outline-offset:2px}
 footer{text-align:center;color:#aab8c8;font-size:12px;margin:24px 0}
-@media(max-width:520px){body{padding:11px}.card{padding:13px}.value{font-size:18px}}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){body{padding:11px}.card{padding:13px}.value{font-size:18px}.grid{grid-template-columns:1fr}}
 </style></head>
 <body><main>
 <h1>Battery Passport</h1>
@@ -49,10 +50,10 @@ footer{text-align:center;color:#aab8c8;font-size:12px;margin:24px 0}
 <div class="grid">
 <div class="metric"><div class="label">Pack Voltage</div><div class="value" id="voltage">--</div></div>
 <div class="metric"><div class="label">Current</div><div class="value" id="current">--</div></div>
+<div class="metric"><div class="label">Operating Mode</div><div class="value" id="operatingMode">--</div></div>
 <div class="metric"><div class="label">Power</div><div class="value" id="power">--</div></div>
 <div class="metric"><div class="label">State of Charge (SOC)</div><div class="value" id="soc">--</div></div>
 <div class="metric"><div class="label">State of Health (SOH)</div><div class="value" id="soh">--</div></div>
-<div class="metric"><div class="label">MOSFET State</div><div class="value" id="mosfet">--</div>
 <div class="metric"><div class="label">Remaining Capacity (estimated)</div><div class="value" id="remainingCapacity">--</div></div>
 <div class="metric"><div class="label">Configured Pack Capacity</div><div class="value" id="configuredCapacity">--</div></div>
 <div class="metric"><div class="label">Cycle Count</div><div class="value" id="cycleCount">--</div></div>
@@ -228,14 +229,16 @@ let db,auth,currentUser=null,cache={metadata:[],custody:[],safety:[]};
 
 function set(id,value){$(id).textContent=value??"--";}
 function num(v,d=2,s=""){if(v===null||v===undefined||v==="")return "--";let n=Number(v);return Number.isFinite(n)?n.toFixed(d)+s:"--";}
+let latestOverviewData = null;
 function live(data){
+ latestOverviewData = data;
+ if (typeof renderPassportChecklist === "function") renderPassportChecklist();
  set("batteryID","Battery ID: "+(data.batteryID??"--"));set("manufacturer",data.manufacturer);set("dataSource",data.dataSource);
  set("voltage",num(data.voltage,2," V"));set("current",data.current_A!==undefined?num(data.current_A,2," A"):num(data.current_mA,2," mA"));
  set("power",data.power_W!==undefined?num(data.power_W,2," W"):num(data.power_mW,2," mW"));set("soc",num(data.soc,1,"%"));set("soh",data.soh==null?"Not available":num(data.soh,1,"%"));
  for(let i=1;i<=4;i++){set("cell"+i,num(data["cell"+i+"Voltage"],3," V"));set("temp"+i,num(data["temperature"+i+"C"],1," °C"));}
  set("maxCell",num(data.maxCellVoltage,3," V"));set("minCell",num(data.minCellVoltage,3," V"));
  let mx=Number(data.maxCellVoltage),mn=Number(data.minCellVoltage);set("cellDelta",Number.isFinite(mx)&&Number.isFinite(mn)?num(mx-mn,3," V"):"--");
- set("mosfet",typeof data.mosfetState==="boolean"?(data.mosfetState?"ON":"OFF"):(data.mosfetState??"--"));
  let ts=data.timestamp??data.updatedAt,dt=ts?.toDate?ts.toDate():(typeof ts==="number"?new Date(ts<1e12?ts*1000:ts):new Date(ts));
  set("timestamp",ts==null?"Not provided":Number.isNaN(dt.getTime())?String(ts):dt.toLocaleString());$("rawData").textContent=JSON.stringify(data,null,2);
 }
@@ -270,7 +273,16 @@ try{
    const body=$("passportChecklistTable");
    if(!body)return;
    const d=latestPiReading||{};
-   const m=latestBatteryMetadata||{};
+   const meta=latestBatteryMetadata||{};
+   const overview=latestOverviewData||{};
+   // Prefer registered metadata, then fall back to the existing live overview document.
+   const m={
+     ...overview,
+     ...meta,
+     manufacturer: meta.manufacturer || overview.manufacturer || "",
+     chemistry: meta.chemistry || overview.chemistry || overview.batteryChemistry || overview.battery_chemistry || "",
+     batteryId: meta.batteryId || overview.batteryID || d.battery_id || ""
+   };
    const checks=[];
    const addCheck=(name,value,ok,reason,unknown=false)=>{
      checks.push({name,value,ok,reason,unknown});
@@ -337,7 +349,7 @@ try{
    const matches=docs.filter(x=>String(x.batteryId||"").trim().toLowerCase()===String(currentId).trim().toLowerCase());
    latestBatteryMetadata=matches.length?{...matches[0],__unique:matches.length===1}:{batteryId:currentId,__unique:null};
    const idStatus=document.getElementById("identityStatus");
-   if(idStatus) idStatus.textContent=matches.length===1?"✓ Unique Battery ID verified":(matches.length>1?"✕ Duplicate Battery ID":"ID not registered");
+   if(idStatus) idStatus.textContent=matches.length===1?"✓ Unique Battery ID verified":(matches.length>1?"✕ Duplicate Battery ID":"ID present — register once to verify uniqueness");
    renderPassportChecklist();
  },err=>{
    latestBatteryMetadata={__unique:null};
@@ -355,6 +367,9 @@ try{
    $("status").textContent="Raspberry Pi data received";$("status").style.color="#28d99a";
    $("voltage").textContent=d.pack_voltage_v==null?"--":num(d.pack_voltage_v,2," V");
    $("current").textContent=d.current_a==null?"--":num(d.current_a,2," A");
+   const liveAmps=d.current_a==null?null:Number(d.current_a);
+   const liveMode=liveAmps==null?"Unknown":(liveAmps < -0.15 ? "DISCHARGING" : liveAmps > 0.15 ? "CHARGING" : "IDLE");
+   $("operatingMode").textContent=liveMode;
    $("power").textContent=d.pack_voltage_v==null||d.current_a==null?"--":num(Number(d.pack_voltage_v)*Number(d.current_a),2," W")+" (calculated)";
    $("soc").textContent=d.soc_percent==null?"--":num(d.soc_percent,1,"%");
    $("soh").textContent=d.soh_percent==null?"Not available":num(d.soh_percent,1,"%");
@@ -378,7 +393,7 @@ try{
    $("readingHistoryTable").innerHTML="";
    rows.slice(0,50).forEach(r=>{
      const tr=document.createElement("tr"),amps=r.current_a==null?null:Number(r.current_a);
-     const mode=r.operating_mode||r.mode||(amps==null?"Unknown":Math.abs(amps)<=0.15?"IDLE":"Current sign not verified");
+     const mode=amps==null?(r.operating_mode||r.mode||"Unknown"):(amps < -0.15 ? "DISCHARGING" : amps > 0.15 ? "CHARGING" : "IDLE");
      const power=(r.pack_voltage_v==null||r.current_a==null)?"--":num(Number(r.pack_voltage_v)*Number(r.current_a),2," W");
      const vals=[
        fmtDate(r.timestamp),mode,r.pack_voltage_v==null?"--":num(r.pack_voltage_v,2," V"),
